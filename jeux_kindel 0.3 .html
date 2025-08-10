@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Jeux Kindle 0.0</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f2f2f2;
+            text-align: center;
+        }
+        h1 {
+            color: #444;
+        }
+        .menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .menu button {
+            padding: 10px 20px;
+            width: 300px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        section {
+            display: none;
+            margin-top: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+        }
+        canvas {
+            border: 1px solid black;
+            touch-action: none;
+        }
+        #chatbox {
+            border: 1px solid #ccc;
+            padding: 10px;
+            height: 150px;
+            overflow-y: scroll;
+            background: white;
+        }
+        #chatinput {
+            width: 100%;
+        }
+        /* Plateau de dames */
+        .dames-board {
+            border-collapse: collapse;
+            margin: 20px auto;
+        }
+        .dames-board td {
+            width: 50px;
+            height: 50px;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 30px;
+            cursor: pointer;
+        }
+        .square.black {
+            background-color: #444;
+            color: white;
+        }
+        .square.white {
+            background-color: #eee;
+        }
+        .selected {
+            outline: 3px solid red;
+        }
+        /* Chevaux */
+        .cheval-case {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 1px solid #333;
+            margin: 1px;
+            vertical-align: middle;
+            line-height: 40px;
+            font-weight: bold;
+            background-color: #fff;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 Jeux Kindle 0.0</h1>
+    <div class="menu">
+        <button onclick="showSection('tic')">🎯 Ti Point Ti Croix</button>
+        <button onclick="showSection('chevaux')">🐎 Jeu des Chevaux</button>
+        <button onclick="showSection('notes')">📝 Prise de notes</button>
+        <button onclick="showSection('dames')">♟️ Jeu de Dames</button>
+        <button onclick="showSection('dessin')">🎨 Module de dessin</button>
+        <button onclick="showSection('ia')">🤖 IA Histoires</button>
+        <button onclick="showSection('chat')">💬 Messagerie</button>
+    </div>
+
+    <!-- Ti Point Ti Croix -->
+    <section id="tic">
+        <h2>Ti Point Ti Croix</h2>
+        <table id="tic-tac-toe" border="1">
+            <tr><td onclick="makeMove(this)"></td><td onclick="makeMove(this)"></td><td onclick="makeMove(this)"></td></tr>
+            <tr><td onclick="makeMove(this)"></td><td onclick="makeMove(this)"></td><td onclick="makeMove(this)"></td></tr>
+            <tr><td onclick="makeMove(this)"></td><td onclick="makeMove(this)"></td><td onclick="makeMove(this)"></td></tr>
+        </table>
+    </section>
+
+    <!-- Chevaux -->
+    <section id="chevaux">
+        <h2>Jeu des Chevaux - Mode Multijoueur</h2>
+        <div id="plateau"></div>
+        <p id="info"></p>
+        <button onclick="lancerDe()">🎲 Lancer le dé</button>
+    </section>
+
+    <!-- Notes -->
+    <section id="notes">
+        <h2>Prise de notes</h2>
+        <textarea placeholder="Écris tes notes ici..."></textarea>
+    </section>
+
+    <!-- Dames -->
+    <section id="dames">
+        <h2>Plateau de Dames Interactif</h2>
+        <table class="dames-board" id="damesBoard"></table>
+        <button onclick="resetBoard()">🔄 Réinitialiser</button>
+    </section>
+
+    <!-- Dessin -->
+    <section id="dessin">
+        <h2>Module de dessin</h2>
+        <canvas id="draw" width="300" height="300"></canvas><br>
+        <button onclick="clearCanvas()">Effacer</button>
+    </section>
+
+    <!-- IA -->
+    <section id="ia">
+        <h2>Générateur d'histoire</h2>
+        <input type="text" id="prompt" placeholder="Sujet de l'histoire" />
+        <button onclick="generateStory()">Créer</button>
+        <p id="story"></p>
+    </section>
+
+    <!-- Messagerie -->
+    <section id="chat">
+        <h2>Messagerie (locale)</h2>
+        <div id="chatbox"></div>
+        <input id="chatinput" placeholder="Écris un message..." onkeydown="sendMessage(event)" />
+    </section>
+
+    <script>
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(sec => sec.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            if (id === 'dames') createBoard();
+            if (id === 'chevaux') initChevaux();
+        }
+
+        // Ti Point Ti Croix
+        let currentPlayer = 'X';
+        function makeMove(cell) {
+            if (cell.innerText === '') {
+                cell.innerText = currentPlayer;
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            }
+        }
+
+        // Plateau de dames
+        const board = document.getElementById("damesBoard");
+        let selectedCell = null;
+        function createBoard() {
+            board.innerHTML = "";
+            for (let row = 0; row < 8; row++) {
+                const tr = document.createElement("tr");
+                for (let col = 0; col < 8; col++) {
+                    const td = document.createElement("td");
+                    const isBlack = (row + col) % 2 === 1;
+                    td.className = `square ${isBlack ? 'black' : 'white'}`;
+                    if (isBlack && row < 3) td.textContent = "⚫";
+                    else if (isBlack && row > 4) td.textContent = "⚪";
+                    td.addEventListener("click", () => handleCellClick(td));
+                    tr.appendChild(td);
+                }
+                board.appendChild(tr);
+            }
+        }
+        function handleCellClick(cell) {
+            if (selectedCell) {
+                if (cell.textContent === "") {
+                    cell.textContent = selectedCell.textContent;
+                    selectedCell.textContent = "";
+                    selectedCell.classList.remove("selected");
+                    selectedCell = null;
+                } else {
+                    selectedCell.classList.remove("selected");
+                    selectedCell = (cell.textContent !== "") ? cell : null;
+                    if (selectedCell) cell.classList.add("selected");
+                }
+            } else {
+                if (cell.textContent !== "") {
+                    selectedCell = cell;
+                    cell.classList.add("selected");
+                }
+            }
+        }
+        function resetBoard() { createBoard(); }
+
+        // Jeu des Chevaux Multijoueur
+        let plateauCases = 30;
+        let positions = [];
+        let joueurs = ["🐎", "🐴", "🐎💨", "🐴✨"];
+        let joueurActuel = 0;
+        let enJeu = [];
+
+        function initChevaux() {
+            let plateauHTML = "";
+            for (let i = 1; i <= plateauCases; i++) {
+                plateauHTML += `<div class="cheval-case" id="case${i}">${i}</div>`;
+            }
+            document.getElementById("plateau").innerHTML = plateauHTML;
+            positions = [0, 0, 0, 0];
+            enJeu = [false, false, false, false];
+            joueurActuel = 0;
+            updatePlateau();
+            document.getElementById("info").innerText = `Au tour du Joueur 1 ${joueurs[0]}`;
+        }
+
+        function lancerDe() {
+            let de = Math.floor(Math.random() * 6) + 1;
+            document.getElementById("info").innerText = `Joueur ${joueurActuel+1} ${joueurs[joueurActuel]} a lancé : ${de}`;
+
+            if (!enJeu[joueurActuel]) {
+                if (de === 6) {
+                    enJeu[joueurActuel] = true;
+                    positions[joueurActuel] = 1;
+                }
+            } else {
+                positions[joueurActuel] += de;
+                if (positions[joueurActuel] >= plateauCases) {
+                    document.getElementById("info").innerText = `🏆 Joueur ${joueurActuel+1} ${joueurs[joueurActuel]} a gagné !`;
+                    updatePlateau();
+                    return;
+                }
+            }
+            updatePlateau();
+            if (de !== 6) joueurActuel = (joueurActuel + 1) % joueurs.length;
+        }
+
+        function updatePlateau() {
+            for (let i = 1; i <= plateauCases; i++) {
+                document.getElementById("case" + i).innerHTML = i;
+            }
+            for (let j = 0; j < joueurs.length; j++) {
+                if (enJeu[j] && positions[j] > 0) {
+                    document.getElementById("case" + positions[j]).innerHTML += joueurs[j];
+                }
+            }
+        }
+
+        // Dessin
+        const canvas = document.getElementById("draw");
+        const ctx = canvas.getContext("2d");
+        let drawing = false;
+        if (canvas) {
+            canvas.addEventListener("mousedown", () => drawing = true);
+            canvas.addEventListener("mouseup", () => drawing = false);
+            canvas.addEventListener("mousemove", draw);
+        }
+        function draw(e) {
+            if (!drawing) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineWidth = 2;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "black";
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // IA Histoire
+        function generateStory() {
+            const prompt = document.getElementById("prompt").value;
+            const story = `Il était une fois, un jour où "${prompt}" changea le destin du monde...`;
+            document.getElementById("story").innerText = story;
+        }
+
+        // Messagerie locale
+        function sendMessage(event) {
+            if (event.key === "Enter") {
+                const msg = document.getElementById("chatinput").value;
+                const box = document.getElementById("chatbox");
+                box.innerHTML += "<div><b>Moi:</b> " + msg + "</div>";
+                document.getElementById("chatinput").value = "";
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+    </script>
+</body>
+</html>
